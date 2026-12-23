@@ -91,7 +91,7 @@ export async function expireOffersForOfflineRiders(offlineRiderIds: string[]): P
         { _id: offer.orderId, activeOfferId: offer._id },
         { $set: { activeOfferId: null } },
       );
-      await enqueueDispatchJob(offer.orderId.toString(), 50);
+      await enqueueDispatchJob(offer.orderId.toString(), 0);
     }
   }
 }
@@ -278,7 +278,7 @@ async function handleOfferTimeoutJob(job: IDispatchJob): Promise<void> {
     riderId: expired.riderId.toString(),
   });
 
-  await enqueueDispatchJob(expired.orderId.toString(), 50);
+  await enqueueDispatchJob(expired.orderId.toString(), 0);
 }
 
 /**
@@ -338,7 +338,7 @@ export async function acceptDispatchOffer(
           { _id: existing.orderId, activeOfferId: existing._id },
           { $set: { activeOfferId: null } },
         );
-        await enqueueDispatchJob(existing.orderId.toString(), 50);
+        await enqueueDispatchJob(existing.orderId.toString(), 0);
       }
       throw Errors.gone('OFFER_EXPIRED', 'Offer acceptance window (30s) has expired');
     }
@@ -369,7 +369,7 @@ export async function acceptDispatchOffer(
       { _id: offer.orderId, activeOfferId: offer._id },
       { $set: { activeOfferId: null } },
     );
-    await enqueueDispatchJob(offer.orderId.toString(), 50);
+    await enqueueDispatchJob(offer.orderId.toString(), 0);
 
     const rDoc = await Rider.findById(riderId).lean();
     if (rDoc && !rDoc.isOnline) {
@@ -513,7 +513,7 @@ export async function declineDispatchOffer(riderId: string, offerId: string): Pr
     { $set: { activeOfferId: null } },
   );
 
-  await enqueueDispatchJob(offer.orderId.toString(), 50);
+  await enqueueDispatchJob(offer.orderId.toString(), 0);
 }
 
 /**
@@ -551,7 +551,7 @@ export async function processDispatchQueueTick(batchSize = 20): Promise<number> 
           { _id: stale.orderId, activeOfferId: stale._id },
           { $set: { activeOfferId: null } },
         );
-        await enqueueDispatchJob(stale.orderId.toString(), 50);
+        await enqueueDispatchJob(stale.orderId.toString(), 0);
       }
     }
 

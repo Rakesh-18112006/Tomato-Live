@@ -34,7 +34,7 @@ riderRouter.post(
   validate(locationPingSchema),
   async (req, res, next) => {
     try {
-      const riderId = req.params.id;
+      const riderId = String(req.params.id);
 
       // Riders may only update their own location
       if (req.user!.role === 'rider' && req.user!.userId !== riderId) {
@@ -117,7 +117,7 @@ riderRouter.get('/', authenticate, requireRole('admin', 'restaurant'), async (re
  */
 riderRouter.get('/:id', authenticate, async (req, res, next) => {
   try {
-    const riderId = req.params.id;
+    const riderId = String(req.params.id);
     if (req.user!.role === 'rider' && req.user!.userId !== riderId) {
       throw Errors.forbidden('Riders can only view their own profile');
     }

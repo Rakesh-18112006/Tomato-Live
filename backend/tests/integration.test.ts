@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import http from 'node:http';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
@@ -88,7 +89,12 @@ async function createAndPayOrder(
 }
 
 beforeAll(async () => {
-  mongod = await MongoMemoryServer.create();
+  const systemMongod = ['/opt/homebrew/bin/mongod', '/usr/local/bin/mongod', '/usr/bin/mongod'].find(
+    (p) => fs.existsSync(p),
+  );
+  mongod = await MongoMemoryServer.create(
+    systemMongod ? { binary: { systemBinary: systemMongod } } : {},
+  );
   await connectDB(mongod.getUri());
   app = createApp();
   // Ensure unique partial indexes are built before race tests
@@ -105,7 +111,9 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await disconnectDB();
-  await mongod.stop();
+  if (mongod) {
+    await mongod.stop();
+  }
 });
 
 beforeEach(async () => {

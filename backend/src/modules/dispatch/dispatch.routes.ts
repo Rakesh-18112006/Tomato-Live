@@ -66,12 +66,12 @@ dispatchRiderRouter.post(
   requireRole('rider', 'admin'),
   async (req, res, next) => {
     try {
-      const riderId = req.params.id;
+      const riderId = String(req.params.id);
       if (req.user!.role === 'rider' && req.user!.userId !== riderId) {
         throw Errors.forbidden('Riders can only accept their own offers');
       }
 
-      const result = await acceptDispatchOffer(riderId, req.params.offerId);
+      const result = await acceptDispatchOffer(riderId, String(req.params.offerId));
       res.status(200).json(result);
     } catch (err) {
       next(err);
@@ -89,12 +89,12 @@ dispatchRiderRouter.post(
   requireRole('rider', 'admin'),
   async (req, res, next) => {
     try {
-      const riderId = req.params.id;
+      const riderId = String(req.params.id);
       if (req.user!.role === 'rider' && req.user!.userId !== riderId) {
         throw Errors.forbidden('Riders can only decline their own offers');
       }
 
-      await declineDispatchOffer(riderId, req.params.offerId);
+      await declineDispatchOffer(riderId, String(req.params.offerId));
       res.status(200).json({ declined: true, offerId: req.params.offerId });
     } catch (err) {
       next(err);

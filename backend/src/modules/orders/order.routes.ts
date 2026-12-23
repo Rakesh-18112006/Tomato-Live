@@ -173,7 +173,7 @@ orderRouter.post(
   async (req, res, next) => {
     try {
       const updated = await transitionOrderStatus(
-        req.params.id,
+        String(req.params.id),
         req.body.status as OrderStatus,
         req.user!,
         { note: req.body.note, reason: req.body.reason },
