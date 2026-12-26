@@ -13,6 +13,9 @@ import {
 import { logger } from './utils/logger.js';
 
 async function bootstrap() {
+  if (env.NODE_ENV === 'production' && env.JWT_SECRET.includes('dev_secret')) {
+    logger.warn('JWT_SECRET appears to be a default development value; set a strong secret in production.');
+  }
   await connectDB(env.MONGODB_URI);
 
   const app = createApp();
