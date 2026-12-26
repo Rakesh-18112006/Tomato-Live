@@ -19,6 +19,9 @@ import {
 } from '../src/modules/dispatch/dispatch.worker.js';
 import { DispatchOffer } from '../src/modules/dispatch/dispatchOffer.model.js';
 import { DispatchJob } from '../src/modules/dispatch/dispatchJob.model.js';
+import { computeSurgeSnapshot } from '../src/modules/dispatch/surge.service.js';
+import { createRateLimiter } from '../src/middleware/rateLimiter.js';
+import express from 'express';
 import { Order } from '../src/modules/orders/order.model.js';
 import { Rider } from '../src/modules/riders/rider.model.js';
 import { User } from '../src/modules/auth/user.model.js';
@@ -588,5 +591,52 @@ describe('M7: Grounded AI Support & Delay Classification', () => {
     expect(supportRes.body.delayClassification.reason).toBe('OFFER_TIMEOUT_CHURN');
     expect(supportRes.body.toolCalls.map((t: { tool: string }) => t.tool)).toContain('get_order');
     expect(supportRes.body.toolCalls.map((t: { tool: string }) => t.tool)).toContain('classify_delay');
+  });
+});
+
+describe('Bonus: Surge-Aware Multiplier & Sliding-Window Rate Limiting', () => {
+  it('scales surge multiplier dynamically when demand exceeds free rider slots', async () => {
+    const actors = await provisionActors({ riders: 1, restaurants: 1, customers: 1, capacity: 1 });
+    const rest = actors.restaurants[0];
+    const cust = actors.customers[0];
+
+    const o1 = await createAndPayOrder(cust.token, rest.id, 'surge-1');
+    const o2 = await createAndPayOrder(cust.token, rest.id, 'surge-2');
+    const o3 = await createAndPayOrder(cust.token, rest.id, 'surge-3');
+
+    await Order.updateMany(
+      { _id: { $in: [o1.id, o2.id, o3.id] } },
+      { $set: { status: 'READY', assignedRiderId: null } },
+    );
+
+    const surge = await computeSurgeSnapshot(true);
+    expect(surge.unassignedReadyOrders).toBe(3);
+    expect(surge.availableRiderSlots).toBe(1);
+    expect(surge.multiplier).toBe(1.75);
+    expect(surge.level).toBe('PEAK');
+  });
+
+  it('emits X-RateLimit headers and rejects excess requests with 429 RATE_LIMIT_EXCEEDED', async () => {
+    const limitedApp = express();
+    limitedApp.use(
+      createRateLimiter({ windowMs: 10_000, maxRequests: 2, keyPrefix: 'test' }),
+    );
+    limitedApp.get('/ping', (_req, res) => res.json({ ok: true }));
+    limitedApp.use(
+      (err: { statusCode?: number; code?: string; message?: string }, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+        res.status(err.statusCode ?? 500).json({ error: { code: err.code, message: err.message } });
+      },
+    );
+
+    const r1 = await request(limitedApp).get('/ping');
+    expect(r1.status).toBe(200);
+    expect(r1.headers['x-ratelimit-limit']).toBe('2');
+
+    const r2 = await request(limitedApp).get('/ping');
+    expect(r2.status).toBe(200);
+
+    const r3 = await request(limitedApp).get('/ping');
+    expect(r3.status).toBe(429);
+    expect(r3.body.error.code).toBe('RATE_LIMIT_EXCEEDED');
   });
 });

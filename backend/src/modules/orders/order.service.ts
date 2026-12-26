@@ -113,16 +113,19 @@ export async function createOrder(
     return { order: existing, replayed: true };
   }
 
-  // Resolve restaurant pickup location
-  let pickupCoords: LatLng = input.pickupLocation ?? { lat: 12.9716, lng: 77.5946 };
-  if (mongoose.isValidObjectId(input.restaurantId)) {
-    const restaurant = await Restaurant.findById(input.restaurantId).lean();
-    if (restaurant) {
-      const restLoc = fromGeoPoint(restaurant.location);
-      if (restLoc) pickupCoords = restLoc;
-    }
-  } else {
+  // Resolve restaurant pickup location from MongoDB (never fabricate fallback coords)
+  if (!mongoose.isValidObjectId(input.restaurantId)) {
     throw Errors.badRequest('restaurant_id must be a valid ID');
+  }
+  const restaurant = await Restaurant.findById(input.restaurantId).lean();
+  let pickupCoords: LatLng | null = input.pickupLocation ?? null;
+  if (restaurant) {
+    pickupCoords = fromGeoPoint(restaurant.location) ?? pickupCoords;
+  } else if (!pickupCoords) {
+    throw Errors.notFound(`Restaurant ${input.restaurantId} not found`);
+  }
+  if (!pickupCoords) {
+    throw Errors.badRequest('Restaurant has no valid pickup coordinates configured');
   }
 
   const subtotal = input.items.reduce((sum, item) => sum + item.price * item.quantity, 0);

@@ -203,6 +203,20 @@ async function main() {
             { method: 'POST', token: r.token },
           );
           if (accRes.status === 200) {
+            if (!orderMap.has(offer.order_id)) {
+              // Skip orphaned orders from earlier runs when reporting this run's metrics
+              await api(`/api/orders/${offer.order_id}/status`, {
+                method: 'POST',
+                token: r.token,
+                body: { status: 'PICKED_UP' },
+              });
+              await api(`/api/orders/${offer.order_id}/status`, {
+                method: 'POST',
+                token: r.token,
+                body: { status: 'DELIVERED' },
+              });
+              return;
+            }
             if (orderAssignments.has(offer.order_id)) {
               doubleAssignments++;
             } else {

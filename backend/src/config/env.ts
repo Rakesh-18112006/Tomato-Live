@@ -42,10 +42,8 @@ export const env = {
 
   OPENAI_API_KEY: process.env.OPENAI_API_KEY ?? '',
   OPENAI_MODEL: process.env.OPENAI_MODEL ?? 'gpt-4o-mini',
-  GEMINI_API_KEY: process.env.GEMINI_API_KEY ?? '',
-  GEMINI_MODEL: process.env.GEMINI_MODEL ?? 'gemini-2.0-flash',
 
   RATE_LIMIT_WINDOW_MS: parseNumber(process.env.RATE_LIMIT_WINDOW_MS, 60_000),
-  RATE_LIMIT_MAX_REQUESTS: parseNumber(process.env.RATE_LIMIT_MAX_REQUESTS, 600),
-  RATE_LIMIT_LOCATION_MAX_REQUESTS: parseNumber(process.env.RATE_LIMIT_LOCATION_MAX_REQUESTS, 2400),
+  RATE_LIMIT_MAX_REQUESTS: parseNumber(process.env.RATE_LIMIT_MAX_REQUESTS, 3000),
+  RATE_LIMIT_LOCATION_MAX_REQUESTS: parseNumber(process.env.RATE_LIMIT_LOCATION_MAX_REQUESTS, 6000),
 };

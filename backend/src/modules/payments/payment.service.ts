@@ -142,6 +142,10 @@ export async function processPaymentWebhook(
   }
 
   // Step 2: Load the target order
+  if (!/^[a-fA-F0-9]{24}$/.test(payload.data.order_id)) {
+    await PaymentEvent.updateOne({ eventId: payload.id }, { $set: { outcome: 'rejected' } });
+    throw Errors.badRequest(`Invalid order_id format: ${payload.data.order_id}`);
+  }
   const order = await Order.findById(payload.data.order_id);
   if (!order) {
     await PaymentEvent.updateOne({ eventId: payload.id }, { $set: { outcome: 'rejected' } });

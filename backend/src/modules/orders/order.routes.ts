@@ -89,19 +89,19 @@ orderRouter.post(
               quantity: item.quantity ?? item.qty ?? 1,
               price: item.price ?? item.unit_price ?? 0,
             }))
-          : [
-              {
-                name: 'Order Item',
-                quantity: 1,
-                price: body.total ?? 250,
-              },
-            ];
+          : null;
+
+      if (!normalizedItems && body.total === undefined) {
+        throw Errors.validation('Provide non-empty items array or explicit total');
+      }
+
+      const orderItems = normalizedItems ?? [];
 
       const surgeMultiplier = await surgeProvider();
 
       const { order, replayed } = await createOrder(req.user!, idempotencyKey, {
         restaurantId,
-        items: normalizedItems,
+        items: orderItems,
         dropoffLocation,
         pickupLocation: body.pickup ?? body.pickupLocation,
         promisedPrepMinutes: body.promisedPrepMinutes,

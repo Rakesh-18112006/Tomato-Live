@@ -90,7 +90,10 @@ export function createApp() {
     windowMs: env.RATE_LIMIT_WINDOW_MS,
     maxRequests: env.RATE_LIMIT_MAX_REQUESTS,
     keyPrefix: 'api',
-    skip: (req) => req.path.endsWith('/location') || req.path === '/payments/webhook',
+    skip: (req) =>
+      req.path.endsWith('/location') ||
+      req.path === '/payments/webhook' ||
+      req.path.startsWith('/eval/'),
   });
   const locationLimiter = createRateLimiter({
     windowMs: env.RATE_LIMIT_WINDOW_MS,
