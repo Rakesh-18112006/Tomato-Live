@@ -40,17 +40,17 @@ flowchart LR
     end
 
     CUST & REST & RIDER & EVAL & UI --> RL --> AUTH
-    PAY -->|X-Signature raw body| PWH
+    PAY -->|"X-Signature raw body"| PWH
     AUTH --> ORD & LOC & DISP & SSE & SUP
-    ORD -->|Enqueue DISPATCH_ORDER| DB
-    PWH -->|Idempotent event + auto-accept| DB
-    LOC -->|O(1) update| FLUSH -->|bulkWrite| DB
-    REAP -->|lastPingAt < now-60s| DB
-    DW -->|Atomic claim + $geoNear| DB
-    DW -->|Batching & Surge scoring| DB
+    ORD -->|"Enqueue DISPATCH_ORDER"| DB
+    PWH -->|"Idempotent event + auto-accept"| DB
+    LOC -->|"O(1) cache update"| FLUSH -->|"bulkWrite"| DB
+    REAP -->|"Silent gt 60s"| DB
+    DW -->|"Atomic claim + geoNear"| DB
+    DW -->|"Batching and Surge scoring"| DB
     ORD & PWH & LOC & DW & REAP --> BUS
-    BUS -->|order.status / location / eta| SSE --> CUST & UI
-    SUP -->|get_order / get_order_events / get_rider_location / classify_delay| DB
+    BUS -->|"order.status / location / eta"| SSE --> CUST & UI
+    SUP -->|"get_order / events / location / classify_delay"| DB
 ```
 
 ---
@@ -128,13 +128,13 @@ sequenceDiagram
 ```mermaid
 stateDiagram-v2
     [*] --> PLACED
-    PLACED --> ACCEPTED: payment.succeeded webhook\n(or restaurant/admin after paid)
-    PLACED --> CANCELLED: customer / restaurant / admin
-    ACCEPTED --> READY: restaurant / admin\n(enqueues async dispatch job)
-    ACCEPTED --> CANCELLED: customer / restaurant / admin
-    READY --> PICKED_UP: assigned rider / admin\n(requires assignedRiderId)
-    READY --> CANCELLED: restaurant / admin\n(releases rider & offers)
-    PICKED_UP --> DELIVERED: assigned rider / admin\n(releases rider slot)
+    PLACED --> ACCEPTED: payment.succeeded webhook or restaurant/admin
+    PLACED --> CANCELLED: customer, restaurant or admin
+    ACCEPTED --> READY: restaurant or admin - enqueues dispatch job
+    ACCEPTED --> CANCELLED: customer, restaurant or admin
+    READY --> PICKED_UP: assigned rider or admin
+    READY --> CANCELLED: restaurant or admin - releases rider
+    PICKED_UP --> DELIVERED: assigned rider or admin - releases slot
     DELIVERED --> [*]
     CANCELLED --> [*]
 ```
